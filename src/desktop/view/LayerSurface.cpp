@@ -33,7 +33,7 @@ PHLLS CLayerSurface::create(SP<CLayerShellResource> resource) {
     pLS->m_ruleApplicator = makeUnique<Desktop::Rule::CLayerRuleApplicator>(pLS);
     pLS->m_self           = pLS;
     pLS->m_namespace      = resource->m_layerNamespace;
-    pLS->m_layer          = std::clamp(resource->m_current.layer, ZWLR_LAYER_SHELL_V1_LAYER_BACKGROUND, ZWLR_LAYER_SHELL_V1_LAYER_OVERLAY);
+    pLS->m_layer          = std::clamp(resource->m_current.layer, ZWLR_LAYER_SHELL_V1_LAYER_BACKGROUND, ZWLR_LAYER_SHELL_V1_LAYER_MIDDLE);
     pLS->setPopupHead(CPopup::create(pLS));
     pLS->setSubsurfaceHead(CSubsurface::create(pLS));
 
@@ -341,7 +341,7 @@ void CLayerSurface::onCommit() {
     if (m_layerSurface->m_current.committed != 0) {
         if (m_layerSurface->m_current.committed & CLayerShellResource::eCommittedState::STATE_LAYER && m_layerSurface->m_current.layer != m_layer) {
 
-            const auto NEW_LAYER = std::clamp(m_layerSurface->m_current.layer, ZWLR_LAYER_SHELL_V1_LAYER_BACKGROUND, ZWLR_LAYER_SHELL_V1_LAYER_OVERLAY);
+            const auto NEW_LAYER = std::clamp(m_layerSurface->m_current.layer, ZWLR_LAYER_SHELL_V1_LAYER_BACKGROUND, ZWLR_LAYER_SHELL_V1_LAYER_MIDDLE);
 
             for (auto it = PMONITOR->m_layerSurfaceLayers[m_layer].begin(); it != PMONITOR->m_layerSurfaceLayers[m_layer].end(); it++) {
                 if (*it == m_self) {
@@ -357,7 +357,7 @@ void CLayerSurface::onCommit() {
 
             // if PALLOWNEWTOPOVERFULLSCREEN = true: guard against making top layer elements, like bars, visible ontop of fullscreen
             // Monitor only recognises a window as FS if it is FSMODE_FULLSCREEN so that's guaranteed here
-            if ((m_layer >= ZWLR_LAYER_SHELL_V1_LAYER_OVERLAY) || (m_layer == ZWLR_LAYER_SHELL_V1_LAYER_TOP && (*PALLOWNEWTOPOVERFULLSCREEN)))
+            if ((m_layer == ZWLR_LAYER_SHELL_V1_LAYER_OVERLAY) || (m_layer == ZWLR_LAYER_SHELL_V1_LAYER_TOP && (*PALLOWNEWTOPOVERFULLSCREEN)))
                 m_flags |= LAYER_FLAG_ABOVE_FULLSCREEN;
             else
                 m_flags &= ~LAYER_FLAG_ABOVE_FULLSCREEN;

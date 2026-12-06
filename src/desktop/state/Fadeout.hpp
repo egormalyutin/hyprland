@@ -22,6 +22,7 @@ namespace Desktop {
         FADEOUT_PLANE_WINDOW_OVER_FULLSCREEN,
         FADEOUT_PLANE_LAYER_OVERLAY,
         FADEOUT_PLANE_POPUP,
+        FADEOUT_PLANE_LAYER_MIDDLE,
         // Workspace scene placement only; snapshots retain their monitor plane.
         FADEOUT_PLANE_WINDOW_PINNED,
     };

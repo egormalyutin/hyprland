@@ -63,6 +63,14 @@ namespace Render {
     class IHyprRenderer;
     enum class eSceneMode : uint8_t;
 
+    enum class eRenderLayersMask : uint8_t {
+        TILED    = 1 << 0,
+        FLOATING = 1 << 1,
+        POPUPS   = 1 << 2,
+    };
+
+    EXPOSE_ENUM_AS_MASK(eRenderLayersMask, RenderLayersMask)
+
     class CTempFramebufferScope {
       public:
         CTempFramebufferScope(IHyprRenderer& renderer, CRenderContext& ctx, SP<IFramebuffer> fb);
@@ -288,7 +296,7 @@ namespace Render {
         void renderWorkspaceWindowsFullscreen(CRenderContext& ctx, PHLMONITOR, PHLWORKSPACE, const Time::steady_tp&, eSceneMode);
         void renderWorkspaceWindows(CRenderContext& ctx, PHLMONITOR, PHLWORKSPACE,
                                     const Time::steady_tp&); // renders workspace windows (no fullscreen) (tiled, floating, pinned, but no special)
-        void renderWorkspaceWindows(CRenderContext& ctx, PHLMONITOR, PHLWORKSPACE, const Time::steady_tp&, eSceneMode);
+        void renderWorkspaceWindows(CRenderContext& ctx, PHLMONITOR, PHLWORKSPACE, const Time::steady_tp&, eSceneMode, RenderLayersMask);
         void renderAllClientsForWorkspace(CRenderContext& ctx, PHLMONITOR pMonitor, PHLWORKSPACE pWorkspace, const Time::steady_tp& now, const Vector2D& translate = {0, 0},
                                           const float& scale = 1.f);
         void renderAllClientsForWorkspace(CRenderContext& ctx, PHLMONITOR pMonitor, PHLWORKSPACE pWorkspace, const Time::steady_tp& now, eSceneMode mode,

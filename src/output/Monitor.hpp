@@ -194,7 +194,7 @@ namespace Monitor {
             CSignalT<Time::steady_tp> presented;
         } m_events;
 
-        std::array<std::vector<PHLLSREF>, 4> m_layerSurfaceLayers;
+        std::array<std::vector<PHLLSREF>, 5> m_layerSurfaceLayers;
 
         // keep in sync with socket1 output
         enum eDSBlockReason : uint16_t {

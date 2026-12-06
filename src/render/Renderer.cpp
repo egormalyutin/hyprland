@@ -474,10 +474,11 @@ void IHyprRenderer::renderWorkspaceWindowsFullscreen(CRenderContext& ctx, PHLMON
 }
 
 void IHyprRenderer::renderWorkspaceWindows(CRenderContext& ctx, PHLMONITOR pMonitor, PHLWORKSPACE pWorkspace, const Time::steady_tp& time) {
-    renderWorkspaceWindows(ctx, pMonitor, pWorkspace, time, eSceneMode::MONITOR);
+    renderWorkspaceWindows(ctx, pMonitor, pWorkspace, time, eSceneMode::MONITOR, eRenderLayersMask::TILED | eRenderLayersMask::FLOATING | eRenderLayersMask::POPUPS);
 }
 
-void IHyprRenderer::renderWorkspaceWindows(CRenderContext& ctx, PHLMONITOR pMonitor, PHLWORKSPACE pWorkspace, const Time::steady_tp& time, eSceneMode mode) {
+void IHyprRenderer::renderWorkspaceWindows(CRenderContext& ctx, PHLMONITOR pMonitor, PHLWORKSPACE pWorkspace, const Time::steady_tp& time, eSceneMode mode,
+                                           RenderLayersMask renderMask) {
     PHLWINDOW  lastWindow;
     const bool SPECIAL = pWorkspace->type() == Workspace::eWorkspaceType::SPECIAL;
 
@@ -500,6 +501,9 @@ void IHyprRenderer::renderWorkspaceWindows(CRenderContext& ctx, PHLMONITOR pMoni
 
     // Non-floating main
     for (auto& w : windows) {
+        if (!(renderMask & eRenderLayersMask::TILED))
+            continue;
+
         if (w->isFloating())
             continue; // floating are in the second pass
 
@@ -530,6 +534,9 @@ void IHyprRenderer::renderWorkspaceWindows(CRenderContext& ctx, PHLMONITOR pMoni
 
     // Non-floating popup
     for (auto& w : windows) {
+        if (!(renderMask & eRenderLayersMask::POPUPS))
+            continue;
+
         if (!w)
             continue;
 
@@ -549,6 +556,9 @@ void IHyprRenderer::renderWorkspaceWindows(CRenderContext& ctx, PHLMONITOR pMoni
 
     // floating on top
     for (auto& w : windows) {
+        if (!(renderMask & eRenderLayersMask::FLOATING))
+            continue;
+
         if (!w)
             continue;
 
@@ -1242,6 +1252,11 @@ void IHyprRenderer::renderAllClientsForWorkspace(CRenderContext& ctx, PHLMONITOR
         }
         renderFadeouts(ctx, pMonitor, Desktop::FADEOUT_PLANE_LAYER_BOTTOM);
 
+        for (auto const& ls : pMonitor->m_layerSurfaceLayers[ZWLR_LAYER_SHELL_V1_LAYER_MIDDLE]) {
+            renderLayer(ctx, ls.lock(), pMonitor, time);
+        }
+        renderFadeouts(ctx, pMonitor, Desktop::FADEOUT_PLANE_LAYER_MIDDLE);
+
         for (auto const& ls : pMonitor->m_layerSurfaceLayers[ZWLR_LAYER_SHELL_V1_LAYER_TOP]) {
             renderLayer(ctx, ls.lock(), pMonitor, time);
         }
@@ -1273,8 +1288,14 @@ void IHyprRenderer::renderAllClientsForWorkspace(CRenderContext& ctx, PHLMONITOR
 
     if UNLIKELY /* subjective? */ (Fullscreen::controller()->hasFullscreen(pWorkspace))
         renderWorkspaceWindowsFullscreen(ctx, pMonitor, pWorkspace, time, mode);
-    else
-        renderWorkspaceWindows(ctx, pMonitor, pWorkspace, time, mode);
+    else {
+        renderWorkspaceWindows(ctx, pMonitor, pWorkspace, time, mode, eRenderLayersMask::TILED);
+        for (auto const& ls : pMonitor->m_layerSurfaceLayers[ZWLR_LAYER_SHELL_V1_LAYER_MIDDLE]) {
+            renderLayer(ctx, ls.lock(), pMonitor, time, false, false, mode != eSceneMode::MONITOR);
+        }
+        renderFadeouts(ctx, pMonitor, Desktop::FADEOUT_PLANE_LAYER_MIDDLE, SHELL_WORKSPACE, mode);
+        renderWorkspaceWindows(ctx, pMonitor, pWorkspace, time, mode, eRenderLayersMask::FLOATING | eRenderLayersMask::POPUPS);
+    }
 
     // and then special
     if UNLIKELY (mode == eSceneMode::MONITOR && pMonitor->m_specialDim->value() != 0.F) {
@@ -1304,7 +1325,7 @@ void IHyprRenderer::renderAllClientsForWorkspace(CRenderContext& ctx, PHLMONITOR
             if (Fullscreen::controller()->hasFullscreen(ws.lock()))
                 renderWorkspaceWindowsFullscreen(ctx, pMonitor, ws.lock(), time, mode);
             else
-                renderWorkspaceWindows(ctx, pMonitor, ws.lock(), time, mode);
+                renderWorkspaceWindows(ctx, pMonitor, ws.lock(), time, mode, eRenderLayersMask::TILED | eRenderLayersMask::FLOATING | eRenderLayersMask::POPUPS);
         }
     }
 
